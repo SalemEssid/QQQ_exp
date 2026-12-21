@@ -31,6 +31,9 @@ def gpu_info(gpu):
 
 def cuda_info():
     info = {"CUDA_HOME": os.environ.get("CUDA_HOME") or os.environ.get("CUDA_PATH")}
+    # Highest CUDA version the installed driver supports (nvidia-smi header).
+    m = re.search(r"CUDA Version:\s*([\d.]+)", run(["nvidia-smi"]) or "")
+    info["driver_max_cuda"] = m.group(1) if m else None
     nvcc = run(["nvcc", "--version"])
     m = re.search(r"release ([\d.]+)", nvcc or "")
     info["nvcc_version"] = m.group(1) if m else None
@@ -39,7 +42,13 @@ def cuda_info():
         info["torch_cuda_runtime"] = torch.version.cuda
         info["cudnn"] = torch.backends.cudnn.version() if torch.backends.cudnn.is_available() else None
     except ImportError:
-        pass
+        return info
+    drv, rt = info["driver_max_cuda"], info["torch_cuda_runtime"]
+    if drv and rt:
+        ver = lambda s: tuple(int(x) for x in s.split(".")[:2])
+        if ver(rt)[0] > ver(drv)[0]:
+            info["mismatch"] = (f"torch is built for CUDA {rt} but the driver supports up to {drv}: "
+                                f"install a torch build for CUDA <= {drv}")
     return info
 
 
@@ -55,6 +64,11 @@ def torch_info(gpu):
         "device_count": torch.cuda.device_count() if torch.cuda.is_available() else 0,
         "int8_matmul (torch._int_mm)": hasattr(torch, "_int_mm"),
     }
+    if not info["cuda_available"]:
+        try:
+            torch.cuda.init()  # raises with the real reason (e.g. driver too old)
+        except Exception as e:
+            info["cuda_init_error"] = str(e).splitlines()[0][:200]
     if info["cuda_available"]:
         p = torch.cuda.get_device_properties(gpu)
         info.update({
