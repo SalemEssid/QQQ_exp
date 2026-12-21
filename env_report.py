@@ -22,6 +22,14 @@ def gpu_info(gpu):
     q = run(["nvidia-smi", "-q", f"--id={gpu}"]) or ""
     m = re.search(r"Virtualization Mode\s*:\s*(.+)", q)
     info["virtualization_mode"] = m.group(1).strip() if m else None
+    # Unlicensed vGPU guests get CUDA disabled after the grace period.
+    m = re.search(r"License Status\s*:\s*(.+)", q)
+    info["vgpu_license_status"] = m.group(1).strip() if m else None
+    # CUDA needs /dev/nvidia-uvm (nvidia_uvm module) and read/write on the device nodes.
+    for dev in ["/dev/nvidiactl", f"/dev/nvidia{gpu}", "/dev/nvidia-uvm"]:
+        if os.name == "posix":
+            info[dev] = ("rw ok" if os.access(dev, os.R_OK | os.W_OK)
+                         else "no permission" if os.path.exists(dev) else "missing")
     # Other processes on the GPU matter on a shared VM: they skew measurements.
     apps = run(["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory",
                 "--format=csv,noheader"])
