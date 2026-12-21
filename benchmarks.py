@@ -7,7 +7,10 @@ import torch
 from common import md_table, save_json
 
 
-def time_ms(fn, warmup=7, iters=20):
+WARMUP, ITERS = 7, 20
+
+
+def time_ms(fn, warmup=WARMUP, iters=ITERS):
     """Median runtime of fn() in ms, measured with CUDA events."""
     for _ in range(warmup):
         fn()
@@ -113,7 +116,7 @@ def collect(gpu=0, quick=False):
 
 def to_markdown(res):
     out = ["## 3. Benchmark results", f"\nDevice: **{res['device']}**, PyTorch {res['torch']}. "
-           "Median of 20 timed runs after 5 warm-up runs (CUDA events).\n",
+           f"Median of {ITERS} timed runs after {WARMUP} warm-up runs (CUDA events).\n",
            "### Memory bandwidth\n",
            md_table(["Test", "Size (MiB)", "GB/s"],
                     [[r["test"], r["size_MiB"], r["GB/s"]] for r in res["bandwidth"]]),
