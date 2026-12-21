@@ -1,5 +1,6 @@
-# Install a PyTorch build whose CUDA version is <= the driver's ("CUDA Version" in nvidia-smi).
-# srv-vgpu-02 (driver 535, CUDA 12.2):
-#   pip install torch --index-url https://download.pytorch.org/whl/cu121
-torch>=2.1
+# torch is NOT listed here on purpose: plain `pip install torch` pulls the newest CUDA
+# build, which may need a newer driver than the VM has. Install it first, with a CUDA
+# version <= the driver's ("CUDA Version" in nvidia-smi). srv-vgpu-02 (driver 535, CUDA 12.2):
+#   pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+numpy
 nvidia-ml-py  # optional: memory bus width for computed bandwidth

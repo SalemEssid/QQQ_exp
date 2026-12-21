@@ -1,4 +1,5 @@
 __pycache__/
 *.pyc
 results/
+.venv/
 vm_env_report_*.md
