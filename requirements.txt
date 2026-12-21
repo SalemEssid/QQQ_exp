@@ -1,0 +1,4 @@
+# Install a CUDA build of PyTorch matching the VM's driver, e.g.:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121
+torch>=2.1
+nvidia-ml-py  # optional: memory bus width for computed bandwidth
