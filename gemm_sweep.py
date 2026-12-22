@@ -185,22 +185,24 @@ def ridge(peaks, dtype):
 
 # ---------------------------------------------------------------- sweep
 
-def setup(args):
-    """CUDA check, roofline ceilings, L2 flush buffer and run metadata."""
+def setup(args, ceilings=True):
+    """CUDA check, roofline ceilings (unless ceilings=False), L2 flush buffer, run metadata."""
     if not torch.cuda.is_available():
         raise SystemExit("CUDA not available: run env_report.py to see why.")
     torch.cuda.set_device(args.gpu)
     gpu = torch.cuda.get_device_name(args.gpu)
-    theo = theoretical_peaks(gpu, args)
-    print("measuring empirical ceilings ...")
-    emp = empirical_ceilings()
-    print(f"  bandwidth {emp['bw']:.1f} GB/s, FP16 {emp['fp16']:.1f} TFLOPS, "
-          f"INT8 {num(emp['int8'])} TOPS")
+    theo = emp = None
+    if ceilings:
+        theo = theoretical_peaks(gpu, args)
+        print("measuring empirical ceilings ...")
+        emp = empirical_ceilings()
+        print(f"  bandwidth {emp['bw']:.1f} GB/s, FP16 {emp['fp16']:.1f} TFLOPS, "
+              f"INT8 {num(emp['int8'])} TOPS")
     flush = None if args.no_flush else torch.empty(FLUSH_BYTES, dtype=torch.uint8, device="cuda")
     meta = {"time": f"{datetime.datetime.now():%Y-%m-%d %H:%M}", "gpu": gpu,
             "torch": torch.__version__, "cuda": torch.version.cuda, "repeats": args.repeats,
             "iters": args.iters, "warmup": args.warmup, "flush": "no" if args.no_flush else "yes",
-            "int8_pad_m": args.int8_pad_m, "seed": args.seed}
+            "int8_pad_m": getattr(args, "int8_pad_m", None), "seed": args.seed}
     return meta, theo, emp, flush
 
 
